@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { Note, Category, Tag } from '../models/Note';
-import NoteService from '../services/NoteService';
-import CategoryService from '../services/CategoryService';
+import React, { useState, useEffect } from "react";
+import { Note, Category, Tag } from "../models/Note";
+import NoteService from "../services/NoteService";
+import CategoryService from "../services/CategoryService";
 
 const NoteForm: React.FC = () => {
-  const [noteTitle, setNoteTitle] = useState('');
-  const [noteContent, setNoteContent] = useState('');
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteContent, setNoteContent] = useState("");
   const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(
+    null
+  );
   const [categories, setCategories] = useState<Category[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [newTagName, setNewTagName] = useState('');
+  const [isLoading, setIsLoading] = useState(false); //For showing loading status
+  const [newTagName, setNewTagName] = useState("");
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -18,7 +20,7 @@ const NoteForm: React.FC = () => {
         const fetchedCategories = await CategoryService.getAllCategories();
         setCategories(fetchedCategories);
       } catch (error) {
-        console.error('Error fetching categories:', error);
+        console.error("Error fetching categories:", error);
       }
     };
     fetchCategories();
@@ -26,7 +28,10 @@ const NoteForm: React.FC = () => {
 
   // Add a new tag
   const addTag = (tagName: string) => {
-    if (tagName.trim() && !selectedTags.some(tag => tag.name === tagName.trim())) {
+    if (
+      tagName.trim() &&
+      !selectedTags.some((tag) => tag.name === tagName.trim())
+    ) {
       const newTag: Tag = { name: tagName.trim() };
       setSelectedTags([...selectedTags, newTag]);
     }
@@ -34,34 +39,35 @@ const NoteForm: React.FC = () => {
 
   // Remove a tag
   const removeTag = (tagName: string) => {
-    setSelectedTags(selectedTags.filter(tag => tag.name !== tagName));
+    setSelectedTags(selectedTags.filter((tag) => tag.name !== tagName));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    const newNote: Omit<Note, 'id'> = {
+    const newNote: Omit<Note, "id"> = {
       title: noteTitle,
       content: noteContent,
       tags: selectedTags,
       category: selectedCategory,
+      archived: false,
     };
 
-    console.log('=== NOTE CREATION DEBUG ===');
-    console.log('Final payload:', JSON.stringify(newNote, null, 2));
+    console.log("=== NOTE CREATION DEBUG ===");
+    console.log("Final payload:", JSON.stringify(newNote, null, 2));
 
     try {
       await NoteService.createNote(newNote);
-      setNoteTitle('');
-      setNoteContent('');
+      setNoteTitle("");
+      setNoteContent("");
       setSelectedTags([]);
       setSelectedCategory(null);
-      setNewTagName('');
-      alert('Note created successfully!');
+      setNewTagName("");
+      alert("Note created successfully!");
     } catch (error) {
-      console.error('Error creating note:', error);
-      alert('Failed to create note. Please try again.');
+      console.error("Error creating note:", error);
+      alert("Failed to create note. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -99,10 +105,11 @@ const NoteForm: React.FC = () => {
               <label className="form-label">Category</label>
               <select
                 className="form-select"
-                value={selectedCategory?.id || ''}
+                value={selectedCategory?.id || ""}
                 onChange={(e) => {
                   const categoryId = parseInt(e.target.value);
-                  const category = categories.find(c => c.id === categoryId) || null;
+                  const category =
+                    categories.find((c) => c.id === categoryId) || null;
                   setSelectedCategory(category);
                 }}
               >
@@ -116,7 +123,7 @@ const NoteForm: React.FC = () => {
             </div>
             <div className="mb-3">
               <label className="form-label">Tags</label>
-              
+
               {/* Display selected tags */}
               <div className="mb-2">
                 {selectedTags.map((tag, index) => (
@@ -125,7 +132,7 @@ const NoteForm: React.FC = () => {
                     <button
                       type="button"
                       className="btn-close btn-close-white ms-2"
-                      style={{ fontSize: '0.6em' }}
+                      style={{ fontSize: "0.6em" }}
                       onClick={() => removeTag(tag.name)}
                     ></button>
                   </span>
@@ -134,17 +141,24 @@ const NoteForm: React.FC = () => {
 
               {/* Predefined tag buttons */}
               <div className="mb-2">
-                {['Important', 'Urgent', 'Personal', 'Work', 'Ideas', 'Tasks'].map((tagName) => (
+                {[
+                  "Important",
+                  "Urgent",
+                  "Personal",
+                  "Work",
+                  "Ideas",
+                  "Tasks",
+                ].map((tagName) => (
                   <button
                     key={tagName}
                     type="button"
                     className={`btn btn-sm me-2 mb-1 ${
-                      selectedTags.some(tag => tag.name === tagName) 
-                        ? 'btn-primary' 
-                        : 'btn-outline-primary'
+                      selectedTags.some((tag) => tag.name === tagName)
+                        ? "btn-primary"
+                        : "btn-outline-primary"
                     }`}
                     onClick={() => {
-                      if (selectedTags.some(tag => tag.name === tagName)) {
+                      if (selectedTags.some((tag) => tag.name === tagName)) {
                         removeTag(tagName);
                       } else {
                         addTag(tagName);
@@ -165,10 +179,10 @@ const NoteForm: React.FC = () => {
                   value={newTagName}
                   onChange={(e) => setNewTagName(e.target.value)}
                   onKeyPress={(e) => {
-                    if (e.key === 'Enter') {
+                    if (e.key === "Enter") {
                       e.preventDefault();
                       addTag(newTagName);
-                      setNewTagName('');
+                      setNewTagName("");
                     }
                   }}
                 />
@@ -177,15 +191,19 @@ const NoteForm: React.FC = () => {
                   className="btn btn-outline-secondary"
                   onClick={() => {
                     addTag(newTagName);
-                    setNewTagName('');
+                    setNewTagName("");
                   }}
                 >
                   <i className="fas fa-plus"></i>
                 </button>
               </div>
             </div>
-            <button type="submit" className="btn btn-primary" disabled={isLoading}>
-              {isLoading ? 'Creating...' : 'Create Note'}
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={isLoading}
+            >
+              {isLoading ? "Creating..." : "Create Note"}
             </button>
           </form>
         </div>

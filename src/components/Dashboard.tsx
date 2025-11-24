@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import NoteService from '../services/NoteService';
-import CategoryService from '../services/CategoryService';
-import TagService from '../services/TagService';
-import type { Note, Category, Tag } from '../models/Note';
+import React, { useEffect, useState } from "react";
+import NoteService from "../services/NoteService";
+import CategoryService from "../services/CategoryService";
+import TagService from "../services/TagService";
+import type { Note, Category, Tag } from "../models/Note";
 
 const Dashboard: React.FC = () => {
   const [recentNotes, setRecentNotes] = useState<Note[]>([]);
@@ -11,16 +11,16 @@ const Dashboard: React.FC = () => {
   const [stats, setStats] = useState({
     total: 0,
     thisWeek: 0,
-    categories: 0
+    categories: 0,
   });
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editTitle, setEditTitle] = useState('');
-  const [editContent, setEditContent] = useState('');
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [editTags, setEditTags] = useState<Tag[]>([]);
-  const [newTagName, setNewTagName] = useState('');
+  const [newTagName, setNewTagName] = useState("");
 
   useEffect(() => {
     const fetchNotes = async () => {
@@ -29,26 +29,32 @@ const Dashboard: React.FC = () => {
         const [result, fetchedCategories, fetchedTags] = await Promise.all([
           NoteService.getAllNotes(),
           CategoryService.getAllCategories(),
-          TagService.getAllTags()
+          TagService.getAllTags(),
         ]);
-        const notes: Note[] = Array.isArray(result) ? result : (result as any)?.data ?? [];
+        const notes: Note[] = Array.isArray(result)
+          ? result
+          : (result as any)?.data ?? [];
         setRecentNotes(notes);
         setCategories(fetchedCategories);
         setAllTags(fetchedTags);
-        
+
         // Calculate stats
         // Calculate recent notes (since we don't have dateCreated, use first 10)
         const recentNotes = notes.slice(0, 10);
-        const uniqueCategories = new Set(notes.map(note => note.category?.name).filter(Boolean));
-        
+        const uniqueCategories = new Set(
+          notes.map((note) => note.category?.name).filter(Boolean)
+        );
+
         setStats({
           total: notes.length,
           thisWeek: recentNotes.length,
-          categories: uniqueCategories.size
+          categories: uniqueCategories.size,
         });
       } catch (error) {
-        console.error('Error fetching notes:', error);
-        setError(error instanceof Error ? error.message : 'Failed to fetch notes');
+        console.error("Error fetching notes:", error);
+        setError(
+          error instanceof Error ? error.message : "Failed to fetch notes"
+        );
       } finally {
         setIsLoading(false);
       }
@@ -63,13 +69,13 @@ const Dashboard: React.FC = () => {
       if (!note.id) return;
       const full = await NoteService.getNoteById(note.id as number);
       setSelectedNote(full);
-      setEditTitle(full.title || '');
-      setEditContent(full.content || '');
+      setEditTitle(full.title || "");
+      setEditContent(full.content || "");
       setEditTags(full.tags || []);
       setIsModalOpen(true);
     } catch (err) {
-      console.error('Failed to load note details', err);
-      alert('Failed to load note details');
+      console.error("Failed to load note details", err);
+      alert("Failed to load note details");
     }
   };
 
@@ -85,47 +91,69 @@ const Dashboard: React.FC = () => {
       title: editTitle,
       content: editContent,
       tags: editTags || [],
-      category: selectedNote.category || null
+      category: selectedNote.category || null,
     };
     try {
       const res = await NoteService.updateNote(updated);
       // update list locally
-      setRecentNotes(prev => prev.map(n => n.id === res.id ? res : n));
+      setRecentNotes((prev) => prev.map((n) => (n.id === res.id ? res : n)));
       closeNoteModal();
-      alert('Note updated');
+      alert("Note updated");
     } catch (err) {
-      console.error('Failed to update note', err);
-      alert('Failed to update note');
+      console.error("Failed to update note", err);
+      alert("Failed to update note");
     }
   };
 
   const deleteSelectedNote = async () => {
     if (!selectedNote || !selectedNote.id) return;
-    const confirmDelete = window.confirm('Are you sure you want to delete this note? This action cannot be undone.');
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this note? This action cannot be undone."
+    );
     if (!confirmDelete) return;
     try {
       await NoteService.deleteNote(selectedNote.id as number);
       // remove from local list
-      setRecentNotes(prev => prev.filter(n => n.id !== selectedNote.id));
+      setRecentNotes((prev) => prev.filter((n) => n.id !== selectedNote.id));
       closeNoteModal();
-      alert('Note deleted');
+      alert("Note deleted");
     } catch (err) {
-      console.error('Failed to delete note', err);
-      alert('Failed to delete note');
+      console.error("Failed to delete note", err);
+      alert("Failed to delete note");
     }
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     });
   };
 
+  const toggleArchiveStatus = async (note: Note) => {
+    try {
+      const updatedNote = await NoteService.toggleArchiveStatus(
+        note.id,
+        !note.archived
+      );
+
+      // Update the local state to reflect the archive status change
+      setRecentNotes((prevNotes) =>
+        prevNotes.map((n) => (n.id === note.id ? updatedNote : n))
+      );
+      alert(updatedNote.archived ? "Note archived" : "Note unarchived");
+    } catch (error) {
+      console.error("Error updating archive status:", error);
+      alert("Failed to update archive status");
+    }
+  };
+
   const truncateContent = (content: string, maxLength: number = 100) => {
-    if (!content) return '';
-    return content.length > maxLength ? content.substring(0, maxLength) + '...' : content;
+    if (!content) return "";
+    return content.length > maxLength
+      ? content.substring(0, maxLength) + "..."
+      : content;
   };
 
   if (isLoading) {
@@ -151,11 +179,19 @@ const Dashboard: React.FC = () => {
         <p className="mb-0">
           <strong>Troubleshooting:</strong>
           <ul className="mt-2">
-            <li>Make sure your Spring Boot backend is running on <code>http://localhost:8080</code></li>
-            <li>Check that your backend has CORS enabled for <code>http://localhost:3001</code></li>
-            <li>Verify the <code>/api/notes</code> endpoint is accessible</li>
+            <li>
+              Make sure your Spring Boot backend is running on{" "}
+              <code>http://localhost:8080</code>
+            </li>
+            <li>
+              Check that your backend has CORS enabled for{" "}
+              <code>http://localhost:3001</code>
+            </li>
+            <li>
+              Verify the <code>/api/notes</code> endpoint is accessible
+            </li>
           </ul>
-          <button 
+          <button
             className="btn btn-outline-danger mt-2"
             onClick={() => window.location.reload()}
           >
@@ -176,7 +212,9 @@ const Dashboard: React.FC = () => {
             <i className="fas fa-tachometer-alt me-2"></i>
             Dashboard
           </h2>
-          <p className="text-muted">Welcome back! Here's an overview of your notes.</p>
+          <p className="text-muted">
+            Welcome back! Here's an overview of your notes.
+          </p>
         </div>
       </div>
 
@@ -244,16 +282,22 @@ const Dashboard: React.FC = () => {
                 <div className="text-center py-5">
                   <i className="fas fa-sticky-note fs-1 text-muted mb-3"></i>
                   <h5 className="text-muted">No notes yet</h5>
-                  <p className="text-muted">Create your first note to get started!</p>
+                  <p className="text-muted">
+                    Create your first note to get started!
+                  </p>
                 </div>
               ) : (
                 <div className="row g-0">
-                  {recentNotes.slice(0, 6).map((note, index) => (
-                    <div key={note.id ?? `note-${index}`} className="col-md-6 col-lg-4">
+                  {recentNotes.map((note) => (
+                    <div key={note.id} className="col-md-6 col-lg-4">
                       <div className="card border-0 h-100">
                         <div className="card-body border-end border-bottom">
                           <div className="d-flex justify-content-between align-items-start mb-2">
-                            <h6 className="card-title mb-0 text-truncate flex-grow-1 pe-2" style={{cursor: 'pointer'}} onClick={() => openNoteModal(note)}>
+                            <h6
+                              className="card-title mb-0 text-truncate flex-grow-1 pe-2"
+                              style={{ cursor: "pointer" }}
+                              onClick={() => openNoteModal(note)}
+                            >
                               {note.title}
                             </h6>
                             {note.category && (
@@ -270,20 +314,15 @@ const Dashboard: React.FC = () => {
                               <i className="fas fa-calendar me-1"></i>
                               Note #{note.id}
                             </small>
-                            {note.tags && note.tags.length > 0 && (
-                              <div className="d-flex gap-1">
-                                {note.tags.slice(0, 2).map((tag, tagIndex) => (
-                                  <span key={tag.id ?? tag.name ?? `tag-${note.id ?? index}-${tagIndex}`} className="badge bg-light text-dark">
-                                    {tag.name}
-                                  </span>
-                                ))}
-                                {note.tags.length > 2 && (
-                                  <span className="badge bg-light text-dark">
-                                    +{note.tags.length - 2}
-                                  </span>
-                                )}
-                              </div>
-                            )}
+                            {/* Archive Button */}
+                            <button
+                              className={`btn btn-sm ${
+                                note.archived ? "btn-warning" : "btn-secondary"
+                              }`}
+                              onClick={() => toggleArchiveStatus(note)}
+                            >
+                              {note.archived ? "Unarchive" : "Archive"}
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -295,14 +334,14 @@ const Dashboard: React.FC = () => {
             {recentNotes.length > 6 && (
               <div className="card-footer bg-light text-center">
                 <small className="text-muted">
-                  Showing 6 of {recentNotes.length} notes
+                  Showing all {recentNotes.length} notes
                 </small>
               </div>
             )}
           </div>
         </div>
       </div>
-      
+
       {/* Modal for viewing/editing note */}
       {isModalOpen && selectedNote && (
         <div className="modal show d-block" tabIndex={-1} role="dialog">
@@ -310,27 +349,50 @@ const Dashboard: React.FC = () => {
             <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title">Edit Note #{selectedNote.id}</h5>
-                <button type="button" className="btn-close" onClick={closeNoteModal}></button>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={closeNoteModal}
+                ></button>
               </div>
               <div className="modal-body">
                 <div className="mb-3">
                   <label className="form-label">Title</label>
-                  <input className="form-control" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
+                  <input
+                    className="form-control"
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                  />
                 </div>
                 <div className="mb-3">
                   <label className="form-label">Content</label>
-                  <textarea className="form-control" rows={8} value={editContent} onChange={(e) => setEditContent(e.target.value)} />
+                  <textarea
+                    className="form-control"
+                    rows={8}
+                    value={editContent}
+                    onChange={(e) => setEditContent(e.target.value)}
+                  />
                 </div>
                 <div className="mb-3">
                   <label className="form-label">Category</label>
-                  <select className="form-select" value={selectedNote?.category?.id || ''} onChange={(e) => {
-                    const id = e.target.value ? parseInt(e.target.value) : undefined;
-                    const cat = categories.find(c => c.id === id) || null;
-                    setSelectedNote(prev => prev ? { ...prev, category: cat } : prev);
-                  }}>
+                  <select
+                    className="form-select"
+                    value={selectedNote?.category?.id || ""}
+                    onChange={(e) => {
+                      const id = e.target.value
+                        ? parseInt(e.target.value)
+                        : undefined;
+                      const cat = categories.find((c) => c.id === id) || null;
+                      setSelectedNote((prev) =>
+                        prev ? { ...prev, category: cat } : prev
+                      );
+                    }}
+                  >
                     <option value="">None</option>
-                    {categories.map(c => (
-                      <option key={c.id ?? c.name} value={c.id}>{c.name}</option>
+                    {categories.map((c) => (
+                      <option key={c.id ?? c.name} value={c.id}>
+                        {c.name}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -339,42 +401,94 @@ const Dashboard: React.FC = () => {
                   <label className="form-label">Tags</label>
                   <div className="mb-2">
                     {allTags.map((t) => {
-                      const checked = editTags.some(et => et.name === t.name || et.id === t.id);
+                      const checked = editTags.some(
+                        (et) => et.name === t.name || et.id === t.id
+                      );
                       const tagKey = t.id ?? t.name;
                       return (
-                        <div className="form-check form-check-inline" key={tagKey}>
-                          <input className="form-check-input" type="checkbox" id={`tag-${tagKey}`} checked={checked} onChange={(e) => {
-                            if (e.target.checked) setEditTags(prev => [...prev, t]);
-                            else setEditTags(prev => prev.filter(pt => pt.id !== t.id));
-                          }} />
-                          <label className="form-check-label" htmlFor={`tag-${tagKey}`}>{t.name}</label>
+                        <div
+                          className="form-check form-check-inline"
+                          key={tagKey}
+                        >
+                          <input
+                            className="form-check-input"
+                            type="checkbox"
+                            id={`tag-${tagKey}`}
+                            checked={checked}
+                            onChange={(e) => {
+                              if (e.target.checked)
+                                setEditTags((prev) => [...prev, t]);
+                              else
+                                setEditTags((prev) =>
+                                  prev.filter((pt) => pt.id !== t.id)
+                                );
+                            }}
+                          />
+                          <label
+                            className="form-check-label"
+                            htmlFor={`tag-${tagKey}`}
+                          >
+                            {t.name}
+                          </label>
                         </div>
                       );
                     })}
                   </div>
 
                   <div className="input-group mt-2">
-                    <input className="form-control" placeholder="Create tag..." value={newTagName} onChange={(e) => setNewTagName(e.target.value)} />
-                    <button type="button" className="btn btn-outline-secondary" onClick={async () => {
-                      const name = newTagName.trim();
-                      if (!name) return;
-                      try {
-                        const created = await TagService.createCustomTag(name);
-                        setAllTags(prev => [created, ...prev]);
-                        setEditTags(prev => [...prev, created]);
-                        setNewTagName('');
-                      } catch (err) {
-                        console.error('Failed to create tag', err);
-                        alert('Failed to create tag');
-                      }
-                    }}>Add</button>
+                    <input
+                      className="form-control"
+                      placeholder="Create tag..."
+                      value={newTagName}
+                      onChange={(e) => setNewTagName(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary"
+                      onClick={async () => {
+                        const name = newTagName.trim();
+                        if (!name) return;
+                        try {
+                          const created = await TagService.createCustomTag(
+                            name
+                          );
+                          setAllTags((prev) => [created, ...prev]);
+                          setEditTags((prev) => [...prev, created]);
+                          setNewTagName("");
+                        } catch (err) {
+                          console.error("Failed to create tag", err);
+                          alert("Failed to create tag");
+                        }
+                      }}
+                    >
+                      Add
+                    </button>
                   </div>
                 </div>
               </div>
               <div className="modal-footer">
-                <button type="button" className="btn btn-danger me-auto" onClick={deleteSelectedNote} disabled={!selectedNote?.id}>Delete</button>
-                <button type="button" className="btn btn-secondary" onClick={closeNoteModal}>Close</button>
-                <button type="button" className="btn btn-primary" onClick={saveNoteEdits}>Save changes</button>
+                <button
+                  type="button"
+                  className="btn btn-danger me-auto"
+                  onClick={deleteSelectedNote}
+                  disabled={!selectedNote?.id}
+                >
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={closeNoteModal}
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={saveNoteEdits}
+                >
+                  Save changes
+                </button>
               </div>
             </div>
           </div>

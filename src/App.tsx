@@ -7,6 +7,7 @@ import TagManagement from './components/TagManagement';
 import Dashboard from './components/Dashboard';
 import TestNoteCreation from './components/TestNoteCreation';
 import { checkBackendHealth } from './config/api';
+import Login from './components/Login';
 
 /*
   CORS Configuration Required for Spring Boot Backend:
@@ -36,6 +37,13 @@ import { checkBackendHealth } from './config/api';
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [backendStatus, setBackendStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [authToken, setAuthToken] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('token');
+    } catch (e) {
+      return null;
+    }
+  });
 
   const checkBackendStatus = async () => {
     setBackendStatus('checking');
@@ -50,6 +58,25 @@ const App: React.FC = () => {
     
     return () => clearInterval(interval);
   }, []);
+
+  const handleLogin = (token: string) => {
+    try {
+      localStorage.setItem('token', token);
+    } catch (e) {
+      // ignore
+    }
+    setAuthToken(token);
+  };
+
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem('token');
+    } catch (e) {
+      // ignore
+    }
+    setAuthToken(null);
+    setActiveTab('dashboard');
+  };
 
   const renderActiveComponent = () => {
     switch (activeTab) {
@@ -67,6 +94,15 @@ const App: React.FC = () => {
         return <Dashboard />;
     }
   };
+
+  // Gate the entire app: if no token, render only the Login screen
+  if (!authToken) {
+    return (
+      <div className="App">
+        <Login onLogin={handleLogin} />
+      </div>
+    );
+  }
 
   return (
     <div className="App">
@@ -104,7 +140,7 @@ const App: React.FC = () => {
             )}
           </div>
           
-          <div className="navbar-nav ms-auto">
+            <div className="navbar-nav ms-auto">
             <button
               className={`nav-link btn btn-link text-white ${activeTab === 'dashboard' ? 'active' : ''}`}
               onClick={() => setActiveTab('dashboard')}
@@ -140,6 +176,15 @@ const App: React.FC = () => {
               <i className="fas fa-bug me-1"></i>
               Debug
             </button>
+            {authToken && (
+              <button
+                className="btn btn-outline-light ms-3"
+                onClick={handleLogout}
+                title="Sign out"
+              >
+                <i className="fas fa-sign-out-alt me-1"></i>Sign out
+              </button>
+            )}
           </div>
         </div>
       </nav>
@@ -181,7 +226,7 @@ const App: React.FC = () => {
       {/* Main Content */}
       <div className="container-fluid py-4">
         <div className="row justify-content-center">
-          <div className="col-12 col-lg-10 col-xl-8">
+            <div className="col-12 col-lg-10 col-xl-8">
             {renderActiveComponent()}
           </div>
         </div>

@@ -1,8 +1,8 @@
 import axios, { AxiosResponse } from 'axios';
 import { Tag } from '../models/Tag';
+import { API_BASE_URL } from '../config/api';
 
-const API_BASE_URL = '/api'; // Use relative path for CRA proxy
-const TAGS_URL = `${API_BASE_URL}/tags`;
+const TAGS_URL = `${API_BASE_URL.replace(/\/$/, '')}/tags`;
 
 class TagService {
   // Fetch all tags (system + custom)

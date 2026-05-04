@@ -1,8 +1,11 @@
+import axios from 'axios';
+
+// Base URL from environment (prefix with REACT_APP_ for CRA)
+export const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api';
+
 // API Configuration
 export const API_CONFIG = {
-  // Use a relative base URL so CRA dev server can proxy requests to the backend
-  // (set "proxy": "http://localhost:8080" in package.json)
-  BASE_URL: '/api',
+  BASE_URL: API_BASE_URL,
   ENDPOINTS: {
     NOTES: '/notes',
     TAGS: '/tags',
@@ -11,20 +14,39 @@ export const API_CONFIG = {
   TIMEOUT: 10000, // 10 seconds
 };
 
+// Public health endpoint (use public/health instead of protected endpoints)
+export const HEALTH_URL = `${API_BASE_URL.replace(/\/$/, '')}/public/health`;
+
 // Helper function to check if backend is running
+
+// Attach Authorization header automatically from localStorage token
+axios.interceptors.request.use(
+  (config) => {
+    try {
+      const token = localStorage.getItem('token');
+      if (token && config && config.headers) {
+        // eslint-disable-next-line no-param-reassign
+        config.headers['Authorization'] = `Bearer ${token}`;
+      }
+    } catch (e) {
+      // ignore (localStorage may be unavailable in some environments)
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 export const checkBackendHealth = async (): Promise<boolean> => {
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000);
     
-    // Try the health endpoint first
-    // Try the notes endpoint via relative path so the CRA proxy can forward it
-    console.log('Checking backend health at:', `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.NOTES}`);
+    // Try the public health endpoint so we avoid protected routes
+    console.log('Checking backend health at:', HEALTH_URL);
 
     // For simple GETs we intentionally avoid setting custom headers (like Content-Type)
     // to prevent preflight requests which trigger CORS checks. CRA proxy will forward
     // this to http://localhost:8080 during development.
-    const response = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.NOTES}`, {
+    const response = await fetch(HEALTH_URL, {
       method: 'GET',
       signal: controller.signal,
       // no extra headers here to avoid CORS preflight

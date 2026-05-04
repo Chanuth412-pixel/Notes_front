@@ -1,8 +1,8 @@
 import axios, { AxiosResponse } from 'axios';
 import { Category } from '../models/Note';
+import { API_BASE_URL } from '../config/api';
 
-const API_BASE_URL = '/api';
-const CATEGORIES_URL = `${API_BASE_URL}/categories`;
+const CATEGORIES_URL = `${API_BASE_URL.replace(/\/$/, '')}/categories`;
 
 class CategoryService {
   // Fetch all categories

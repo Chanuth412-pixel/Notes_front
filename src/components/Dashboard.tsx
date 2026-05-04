@@ -323,6 +323,14 @@ const Dashboard: React.FC = () => {
                             >
                               {note.archived ? "Unarchive" : "Archive"}
                             </button>
+                            {/* Delete Button */}
+                            <button
+                              className="btn btn-sm btn-danger"
+                              onClick={() => deleteSelectedNote} // Call delete for specific note
+                            >
+                              <i className="fas fa-trash-alt"></i>{" "}
+                              {/* Trash can icon */}
+                            </button>
                           </div>
                         </div>
                       </div>
